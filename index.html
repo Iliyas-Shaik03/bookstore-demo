@@ -497,16 +497,14 @@
         /><button onclick="doTask('browse', 'Search')">Search</button>
       </div>
       <div class="navBtns">
-        <span class="livePill">● <span id="liveUsers">1</span> live</span>
-        <button class="btn ghost" onclick="doTask('login', 'Login')">
-          Login
-        </button>
-        <button class="btn purple cartBtn" onclick="openCart()">
+        <span class="livePill">● Live</span
+        ><button class="btn ghost" onclick="doTask('login', 'Login')">
+          Login</button
+        ><button class="btn purple cartBtn" onclick="openCart()">
           🛒 Cart <span class="cartCount" id="cartCount">0</span>
         </button>
       </div>
     </header>
-
     <div class="main">
       <section class="hero">
         <span class="badge">DEMO 1 · DEPLOYED ON AWS + AZURE + GCP</span>
@@ -526,17 +524,14 @@
               doTask('browse', 'Browse Books');
             "
           >
-            Browse Books
-          </button>
-          <button class="btn blue" onclick="doTask('reco', 'Recommendations')">
-            ✨ Recommendations
-          </button>
-          <button class="btn green" onclick="doTask('live', 'Live Count')">
+            Browse Books</button
+          ><button class="btn blue" onclick="doTask('reco', 'Recommendations')">
+            ✨ Recommendations</button
+          ><button class="btn green" onclick="doTask('live', 'Live Count')">
             ● Live Count
           </button>
         </div>
       </section>
-
       <div class="route">
         <div class="routeBox aws">
           <b style="color: #ff9f1a">AWS</b><br />Hosting · Browse · Checkout
@@ -548,21 +543,17 @@
           <b style="color: #22c55e">GCP</b><br />Rating · Live · Recommendations
         </div>
       </div>
-
       <div class="cats" id="cats"></div>
-
       <div class="titleRow" id="booksSection">
         <h2>Popular books</h2>
         <span id="resultText"></span>
       </div>
       <div class="grid" id="bookGrid"></div>
-
       <div class="footer">
         Book Store Demo · Multi-Cloud Platform by Iliyas Ahamed<br />Every click
         is routed to the cheapest healthy cloud and shown live on the Dashboard.
       </div>
     </div>
-
     <aside class="drawer" id="cartDrawer">
       <button class="closeBtn" onclick="closeCart()">×</button>
       <h2>Your Cart</h2>
@@ -577,9 +568,8 @@
         style="width: 100%; padding: 14px"
         onclick="checkout()"
       >
-        Checkout → AWS
-      </button>
-      <button
+        Checkout → AWS</button
+      ><button
         class="btn ghost"
         style="width: 100%; padding: 12px; margin-top: 9px"
         onclick="closeCart()"
@@ -587,9 +577,7 @@
         Continue Shopping
       </button>
     </aside>
-
     <div class="toast" id="toast"></div>
-
     <script>
       const FB =
         "https://multi-cloud-bookstore-default-rtdb.asia-southeast1.firebasedatabase.app";
@@ -603,7 +591,6 @@
         reco: "GCP",
       };
       const SERVER_NAME = { AWS: "AWS", AZURE: "Azure", GCP: "GCP" };
-
       const BOOKS = [
         {
           title: "Atomic Habits",
@@ -680,7 +667,29 @@
       ];
       let activeCat = "All",
         cart = [];
-
+      /* MULTI-CLIENT PRESENCE */
+      let clientId = localStorage.getItem("bookstoreClientId");
+      if (!clientId) {
+        clientId = "c" + Date.now() + Math.floor(Math.random() * 100000);
+        localStorage.setItem("bookstoreClientId", clientId);
+      }
+      let myLastTask = "live";
+      async function updatePresence(task) {
+        if (task) myLastTask = task;
+        try {
+          await fetch(FB + "/presence/" + clientId + ".json", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              task: myLastTask,
+              server: TASK_SERVER[myLastTask] || "GCP",
+              ts: Date.now(),
+            }),
+          });
+        } catch (e) {
+          console.log("Presence failed", e);
+        }
+      }
       async function sendEvent(task) {
         let server = TASK_SERVER[task] || "AWS";
         try {
@@ -690,6 +699,7 @@
             body: JSON.stringify({
               task: task,
               server: server,
+              clientId: clientId,
               time: new Date().toLocaleTimeString("en-GB"),
               ts: Date.now(),
             }),
@@ -697,6 +707,7 @@
         } catch (e) {
           console.log("Firebase event failed", e);
         }
+        updatePresence(task);
         return server;
       }
       let toastTimer;
@@ -744,13 +755,7 @@
               .map((b) => {
                 let i = BOOKS.indexOf(b),
                   off = Math.round(((b.mrp - b.price) / b.mrp) * 100);
-                return `<div class="book"><img src="${b.img}" alt="${b.title}"><div class="bookBody">
-    <div class="bookCat">${b.cat}</div><h3>${b.title}</h3><div class="author">by ${b.author}</div>
-    <div class="stars" title="Rate this book" onclick="doTask('rating','Rated ${b.title}')">★★★★★ <span>${b.rating} · tap to rate</span></div>
-    <div class="priceRow"><span class="price">₹${b.price}</span><span class="mrp">₹${b.mrp}</span><span class="off">${off}% off</span></div>
-    <div class="bookBtns"><button class="browseBtn" onclick="doTask('browse','${b.title}')">Browse</button>
-    <button class="cartAddBtn" onclick="addToCart(${i})">Add to Cart</button></div>
-    </div></div>`;
+                return `<div class="book"><img src="${b.img}" alt="${b.title}"><div class="bookBody"><div class="bookCat">${b.cat}</div><h3>${b.title}</h3><div class="author">by ${b.author}</div><div class="stars" onclick="doTask('rating','Rated ${b.title}')">★★★★★ <span>${b.rating} · tap to rate</span></div><div class="priceRow"><span class="price">₹${b.price}</span><span class="mrp">₹${b.mrp}</span><span class="off">${off}% off</span></div><div class="bookBtns"><button class="browseBtn" onclick="doTask('browse','${b.title}')">Browse</button><button class="cartAddBtn" onclick="addToCart(${i})">Add to Cart</button></div></div></div>`;
               })
               .join("")
           : '<p style="color:#94a3b8">No books found. Try another search.</p>';
@@ -765,7 +770,7 @@
         document.getElementById("cartItems").innerHTML = cart.length
           ? cart
               .map(
-                (b, i) =>
+                (b) =>
                   `<div class="cartItem"><span>${b.title}<br><small style="color:#94a3b8">${b.author}</small></span><b>₹${b.price}</b></div>`,
               )
               .join("")
@@ -794,6 +799,8 @@
       renderBooks();
       updateCart();
       sendEvent("live");
+      updatePresence("live");
+      setInterval(() => updatePresence(), 3000);
     </script>
   </body>
 </html>
