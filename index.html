@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book Store - Demo</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial;background:#f1f5f9;margin:0;padding:10px}
+.header{background:#0f172a;color:white;padding:16px;border-radius:12px;text-align:center}
+.books{display:flex;gap:10px;flex-wrap:wrap}
+.book{flex:1;min-width:165px;background:white;padding:10px;border-radius:10px;text-align:center}
+.book img{width:100%;height:140px;object-fit:cover;border-radius:8px}
+button{border:none;padding:8px 14px;border-radius:6px;cursor:pointer;color:white;font-weight:bold}
+.b-blue{background:#2563eb}
+.b-green{background:#16a34a}
+input{padding:8px;width:60%}
+.card{background:white;padding:14px;border-radius:12px;margin-top:10px}
+</style>
+</head>
+<body>
+
+<div class="header">
+<h1>📚 Book Store</h1>
+<p>Demo - Multi-Cloud Platform - AWS Hosting | Azure Login | GCP DB+AI</p>
+<p>You Are On: <b id="myCloud" style="color:#facc15"></b></p>
+<p id="liveStatus" style="color:#4ade80;font-size:13px">Live connected to Dashboard</p>
+</div>
+
+<div class="card" style="background:#fefce8">
+<b>For Teacher:</b> Book Store is Demo, Main is Platform.
+</div>
+
+<div class="card">
+<h3>Login - Azure</h3>
+<input id="userName" placeholder="Enter Name">
+<button class="b-blue" onclick="login()">Login</button>
+<p>Logged In: <b id="loggedUser">Guest</b></p>
+</div>
+
+<div class="card">
+<h3>Live + AI - GCP</h3>
+<p>AI: <b id="aiReco">Click book...</b></p>
+<button class="b-blue" onclick="rate(5)">Rate 5</button>
+Total: <b id="totalR">0</b>
+</div>
+
+<h2>Books - AWS S3</h2>
+<div class="books">
+<div class="book"><img src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=400"><h3>Atomic Habits</h3><p>₹299</p><button class="b-blue" onclick="buy('Atomic Habits')">Add To Cart</button></div>
+<div class="book"><img src="https://images.unsplash.com/photo-1532012197267-da84d127e765?w=400"><h3>The Alchemist</h3><p>₹249</p><button class="b-blue" onclick="buy('The Alchemist')">Add To Cart</button></div>
+<div class="book"><img src="https://images.unsplash.com/photo-1541963463532-d68292c34b19?w=400"><h3>Ikigai</h3><p>₹199</p><button class="b-blue" onclick="buy('Ikigai')">Add To Cart</button></div>
+<div class="book"><img src="https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400"><h3>Rich Dad Poor Dad</h3><p>₹350</p><button class="b-blue" onclick="buy('Rich Dad Poor Dad')">Add To Cart</button></div>
+<div class="book"><img src="https://images.unsplash.com/photo-1516979187457-637abb4f9353?w=400"><h3>Think & Grow Rich</h3><p>₹279</p><button class="b-blue" onclick="buy('Think & Grow Rich')">Add To Cart</button></div>
+<div class="book"><img src="https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=400"><h3>Harry Potter</h3><p>₹499</p><button class="b-blue" onclick="buy('Harry Potter')">Add To Cart</button></div>
+</div>
+
+<div class="card">
+<h3>Cart: <span id="cartCount">0</span> | ₹<span id="cartTotal">0</span></h3>
+<p id="cartItems">No books</p>
+<button class="b-green" onclick="checkout()">Checkout</button>
+</div>
+
+<script>
+let FB="https://multi-cloud-bookstore-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+myCloud.innerText=location.hostname||"Local File";
+
+function setManual(t){
+  let m={browse:'AWS',checkout:'AWS',login:'AZURE',cart:'AZURE',live:'GCP',rating:'GCP'};
+  let server=m[t];
+
+  localStorage.setItem('myCurrentServer',server);
+  localStorage.setItem('myCurrentTask',t);
+
+  fetch(FB+"/events.json",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      task:t,
+      server:server,
+      time:new Date().toLocaleTimeString('en-GB'),
+      ts:Date.now(),
+      type:"Real",
+      device:navigator.userAgent.includes("Mobile")?"Mobile":"Laptop",
+      host:location.hostname||"local"
+    })
+  })
+  .then(()=>{
+    liveStatus.innerText="Live sent to Dashboard: "+t+" → "+server;
+  })
+  .catch(e=>{
+    liveStatus.innerText="Firebase error. Check internet / rules.";
+    console.log("Firebase error",e);
+  });
+}
+
+setManual('browse');
+
+let cart=[],total=0,totalR=0;
+let prices={
+  'Atomic Habits':299,
+  'The Alchemist':249,
+  'Ikigai':199,
+  'Rich Dad Poor Dad':350,
+  'Think & Grow Rich':279,
+  'Harry Potter':499
+};
+
+function login(){
+  if(!userName.value)return alert('Enter Name');
+  setManual('login');
+  loggedUser.innerText=userName.value+' - Azure';
+  alert('Welcome! Login via Azure');
+}
+
+function rate(s){
+  setManual('rating');
+  totalR++;
+  document.getElementById('totalR').innerText=totalR;
+  alert('Rating saved to GCP');
+}
+
+function buy(n){
+  setManual('cart');
+  cart.push(n);
+  total+=prices[n];
+  cartCount.innerText=cart.length;
+  cartTotal.innerText=total;
+  cartItems.innerText=cart.join(', ');
+  aiReco.innerText='GCP AI Recommendation';
+  alert(n+' Added - Azure cart');
+}
+
+function checkout(){
+  setManual('checkout');
+  alert(cart.length?'Order ₹'+total+' - AWS checkout':'Cart Empty');
+}
+</script>
+</body>
+</html>
