@@ -1,806 +1,296 @@
 <!doctype html>
+<!-- ===================================================== -->
+<!-- FILE: bookstore.html / index.html on AWS              -->
+<!-- PURPOSE: Book Store - Multi-Cloud Demo                -->
+<!-- Browse/Checkout = AWS, Login/Cart = Azure             -->
+<!-- Rating/Live/Recommendations = GCP                     -->
+<!-- Every click sends event + presence to Firebase        -->
+<!-- Dashboard reads Firebase and shows live count         -->
+<!-- ===================================================== -->
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Book Store - Multi-Cloud Demo</title>
+
+    <!-- ================= CSS START ================= -->
     <style>
-      * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-      }
-      body {
-        font-family: Inter, system-ui, Arial, sans-serif;
-        background: #050b1d;
-        color: #e5e7eb;
-        min-height: 100vh;
-      }
-      body:before {
-        content: "";
-        position: fixed;
-        inset: 0;
-        background:
-          radial-gradient(
-            700px 360px at 85% -5%,
-            rgba(124, 58, 237, 0.32),
-            transparent 60%
-          ),
-          radial-gradient(
-            600px 340px at 5% 110%,
-            rgba(37, 99, 235, 0.25),
-            transparent 60%
-          );
-        pointer-events: none;
-      }
-      .nav {
-        position: sticky;
-        top: 0;
-        z-index: 5;
-        background: rgba(7, 13, 29, 0.92);
-        backdrop-filter: blur(10px);
-        border-bottom: 1px solid #1e293b;
-        padding: 14px 22px;
-        display: flex;
-        align-items: center;
-        gap: 18px;
-        flex-wrap: wrap;
-      }
-      .logo {
-        display: flex;
-        align-items: center;
-        gap: 11px;
-      }
-      .logoIcon {
-        width: 44px;
-        height: 44px;
-        border-radius: 12px;
-        background: linear-gradient(135deg, #7c3aed, #2563eb);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 23px;
-      }
-      .logo b {
-        color: #fff;
-        font-size: 20px;
-        display: block;
-        line-height: 1;
-      }
-      .logo span {
-        font-size: 11px;
-        color: #94a3b8;
-      }
-      .search {
-        flex: 1;
-        min-width: 190px;
-        display: flex;
-        background: #0b1530;
-        border: 1px solid #24365f;
-        border-radius: 11px;
-        overflow: hidden;
-      }
-      .search input {
-        flex: 1;
-        background: transparent;
-        border: none;
-        outline: none;
-        color: #fff;
-        padding: 12px 14px;
-        font-size: 14px;
-      }
-      .search button {
-        background: #7c3aed;
-        color: #fff;
-        border: none;
-        padding: 0 18px;
-        font-weight: 800;
-        cursor: pointer;
-      }
-      .navBtns {
-        display: flex;
-        gap: 9px;
-        align-items: center;
-      }
-      .btn {
-        border: none;
-        padding: 11px 16px;
-        border-radius: 10px;
-        font-weight: 800;
-        cursor: pointer;
-        font-size: 14px;
-        color: #fff;
-      }
-      .btn.purple {
-        background: #7c3aed;
-      }
-      .btn.blue {
-        background: #2563eb;
-      }
-      .btn.green {
-        background: #16a34a;
-      }
-      .btn.ghost {
-        background: #0b1530;
-        border: 1px solid #334155;
-      }
-      .cartBtn {
-        position: relative;
-      }
-      .cartCount {
-        position: absolute;
-        top: -7px;
-        right: -7px;
-        background: #e51d2e;
-        color: #fff;
-        font-size: 11px;
-        min-width: 20px;
-        height: 20px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0 5px;
-      }
-      .livePill {
-        border: 1px solid #16a34a;
-        color: #4ade80;
-        background: rgba(22, 163, 74, 0.12);
-        padding: 7px 13px;
-        border-radius: 20px;
-        font-size: 12px;
-        font-weight: 700;
-      }
-      .main {
-        max-width: 1220px;
-        margin: 0 auto;
-        padding: 22px;
-        position: relative;
-        z-index: 1;
-      }
-      .hero {
-        background: linear-gradient(
-          120deg,
-          rgba(124, 58, 237, 0.42),
-          rgba(11, 21, 48, 0.96) 58%,
-          rgba(37, 99, 235, 0.35)
-        );
-        border: 1px solid #2b2a5e;
-        border-radius: 20px;
-        padding: 34px;
-        position: relative;
-        overflow: hidden;
-      }
-      .hero:after {
-        content: "📚";
-        position: absolute;
-        right: 22px;
-        bottom: -18px;
-        font-size: 150px;
-        opacity: 0.16;
-      }
-      .badge {
-        display: inline-block;
-        background: rgba(124, 58, 237, 0.28);
-        border: 1px solid #7c3aed;
-        color: #ddd6fe;
-        padding: 6px 12px;
-        border-radius: 20px;
-        font-size: 11px;
-        font-weight: 800;
-        letter-spacing: 0.6px;
-      }
-      .hero h1 {
-        font-size: 42px;
-        color: #fff;
-        line-height: 1.12;
-        margin: 16px 0 10px;
-        max-width: 650px;
-      }
-      .hero h1 span {
-        background: linear-gradient(90deg, #c4b5fd, #38bdf8, #22c55e);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-      }
-      .hero p {
-        color: #cbd5e1;
-        line-height: 1.65;
-        max-width: 650px;
-      }
-      .heroBtns {
-        display: flex;
-        gap: 11px;
-        flex-wrap: wrap;
-        margin-top: 24px;
-        position: relative;
-        z-index: 1;
-      }
-      .route {
-        display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
-        gap: 13px;
-        margin-top: 15px;
-      }
-      .routeBox {
-        background: rgba(11, 21, 48, 0.94);
-        border-radius: 14px;
-        padding: 15px 17px;
-        font-size: 13px;
-        color: #cbd5e1;
-        line-height: 1.6;
-      }
-      .routeBox b {
-        font-size: 16px;
-      }
-      .routeBox.aws {
-        border: 1.5px solid #f59e0b;
-      }
-      .routeBox.azure {
-        border: 1.5px solid #2563eb;
-      }
-      .routeBox.gcp {
-        border: 1.5px solid #16a34a;
-      }
-      .cats {
-        display: flex;
-        gap: 9px;
-        flex-wrap: wrap;
-        margin: 26px 0 16px;
-      }
-      .cat {
-        background: #0b1530;
-        border: 1px solid #24365f;
-        color: #cbd5e1;
-        padding: 9px 16px;
-        border-radius: 20px;
-        cursor: pointer;
-        font-weight: 700;
-        font-size: 13px;
-      }
-      .cat.active {
-        background: #7c3aed;
-        border-color: #7c3aed;
-        color: #fff;
-      }
-      .titleRow {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px;
-        flex-wrap: wrap;
-      }
-      .titleRow h2 {
-        color: #fff;
-        font-size: 23px;
-      }
-      .titleRow span {
-        color: #94a3b8;
-        font-size: 13px;
-      }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 16px;
-        margin-top: 16px;
-      }
-      .book {
-        background: rgba(11, 21, 48, 0.96);
-        border: 1px solid #1e2a4a;
-        border-radius: 16px;
-        overflow: hidden;
-        transition: 0.25s;
-      }
-      .book:hover {
-        transform: translateY(-5px);
-        border-color: #7c3aed;
-      }
-      .book img {
-        width: 100%;
-        height: 205px;
-        object-fit: cover;
-        display: block;
-      }
-      .bookBody {
-        padding: 15px;
-      }
-      .bookCat {
-        font-size: 11px;
-        color: #c4b5fd;
-        font-weight: 800;
-        letter-spacing: 0.5px;
-        text-transform: uppercase;
-      }
-      .book h3 {
-        color: #fff;
-        font-size: 17px;
-        margin: 6px 0 3px;
-      }
-      .author {
-        color: #94a3b8;
-        font-size: 13px;
-      }
-      .stars {
-        color: #facc15;
-        font-size: 14px;
-        margin: 9px 0;
-        cursor: pointer;
-      }
-      .stars span {
-        color: #94a3b8;
-        font-size: 12px;
-      }
-      .priceRow {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin: 8px 0 13px;
-      }
-      .price {
-        color: #fff;
-        font-size: 20px;
-        font-weight: 800;
-      }
-      .mrp {
-        color: #64748b;
-        text-decoration: line-through;
-        font-size: 13px;
-      }
-      .off {
-        color: #22c55e;
-        font-size: 12px;
-        font-weight: 800;
-      }
-      .bookBtns {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-      }
-      .bookBtns button {
-        border: none;
-        padding: 10px 6px;
-        border-radius: 9px;
-        font-weight: 800;
-        cursor: pointer;
-        font-size: 13px;
-        color: #fff;
-      }
-      .browseBtn {
-        background: #1e293b;
-      }
-      .cartAddBtn {
-        background: #7c3aed;
-      }
-      .drawer {
-        position: fixed;
-        right: -380px;
-        top: 0;
-        width: 350px;
-        max-width: 92vw;
-        height: 100vh;
-        background: #0a1128;
-        border-left: 1px solid #24365f;
-        z-index: 20;
-        padding: 22px;
-        transition: 0.3s;
-        overflow: auto;
-      }
-      .drawer.open {
-        right: 0;
-      }
-      .drawer h2 {
-        color: #fff;
-        margin-bottom: 6px;
-      }
-      .drawer p {
-        color: #94a3b8;
-        font-size: 13px;
-        line-height: 1.6;
-      }
-      .cartItem {
-        display: flex;
-        justify-content: space-between;
-        gap: 10px;
-        background: #0b1530;
-        border: 1px solid #1e2a4a;
-        border-radius: 11px;
-        padding: 12px;
-        margin-top: 11px;
-        font-size: 14px;
-      }
-      .total {
-        display: flex;
-        justify-content: space-between;
-        color: #fff;
-        font-size: 18px;
-        font-weight: 800;
-        margin: 20px 0;
-      }
-      .closeBtn {
-        float: right;
-        background: #1e293b;
-        color: #fff;
-        border: none;
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-        cursor: pointer;
-        font-size: 17px;
-      }
-      .toast {
-        position: fixed;
-        left: 50%;
-        bottom: 24px;
-        transform: translate(-50%, 90px);
-        background: #0b1530;
-        border: 1px solid #16a34a;
-        color: #fff;
-        padding: 13px 19px;
-        border-radius: 12px;
-        font-weight: 700;
-        z-index: 30;
-        transition: 0.3s;
-        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
-        text-align: center;
-        max-width: 92vw;
-      }
-      .toast.show {
-        transform: translate(-50%, 0);
-      }
-      .toast small {
-        display: block;
-        color: #4ade80;
-        margin-top: 3px;
-      }
-      .footer {
-        text-align: center;
-        color: #64748b;
-        font-size: 13px;
-        padding: 30px 0 8px;
-        line-height: 1.7;
-      }
-      @media (max-width: 950px) {
-        .grid {
-          grid-template-columns: 1fr 1fr;
-        }
-        .route {
-          grid-template-columns: 1fr;
-        }
-        .hero h1 {
-          font-size: 32px;
-        }
-        .hero {
-          padding: 25px 20px;
-        }
-      }
-      @media (max-width: 520px) {
-        .grid {
-          grid-template-columns: 1fr;
-        }
-        .book img {
-          height: 230px;
-        }
-      }
+      /* Reset default spacing */
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      /* Main body dark theme */
+      body { font-family: Inter, system-ui, Arial, sans-serif; background: #050b1d; color: #e5e7eb; min-height: 100vh; }
+      /* Background glow effect */
+      body:before { content: ""; position: fixed; inset: 0; background: radial-gradient(700px 360px at 85% -5%, rgba(124,58,237,0.32), transparent 60%), radial-gradient(600px 340px at 5% 110%, rgba(37,99,235,0.25), transparent 60%); pointer-events: none; }
+      /* Top navigation bar, sticky on scroll */
+      .nav { position: sticky; top: 0; z-index: 5; background: rgba(7,13,29,0.92); backdrop-filter: blur(10px); border-bottom: 1px solid #1e293b; padding: 14px 22px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+      /* Logo area */
+      .logo { display: flex; align-items: center; gap: 11px; }
+      .logoIcon { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg,#7c3aed,#2563eb); display: flex; align-items: center; justify-content: center; font-size: 23px; }
+      .logo b { color: #fff; font-size: 20px; display: block; line-height: 1; }
+      .logo span { font-size: 11px; color: #94a3b8; }
+      /* Search box */
+      .search { flex: 1; min-width: 190px; display: flex; background: #0b1530; border: 1px solid #24365f; border-radius: 11px; overflow: hidden; }
+      .search input { flex: 1; background: transparent; border: none; outline: none; color: #fff; padding: 12px 14px; font-size: 14px; }
+      .search button { background: #7c3aed; color: #fff; border: none; padding: 0 18px; font-weight: 800; cursor: pointer; }
+      /* Navigation buttons: Live, Login, Cart */
+      .navBtns { display: flex; gap: 9px; align-items: center; }
+      .btn { border: none; padding: 11px 16px; border-radius: 10px; font-weight: 800; cursor: pointer; font-size: 14px; color: #fff; }
+      .btn.purple { background: #7c3aed; } .btn.blue { background: #2563eb; } .btn.green { background: #16a34a; }
+      .btn.ghost { background: #0b1530; border: 1px solid #334155; }
+      /* Cart button with count badge */
+      .cartBtn { position: relative; }
+      .cartCount { position: absolute; top: -7px; right: -7px; background: #e51d2e; color: #fff; font-size: 11px; min-width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0 5px; }
+      .livePill { border: 1px solid #16a34a; color: #4ade80; background: rgba(22,163,74,0.12); padding: 7px 13px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+      /* Main content container */
+      .main { max-width: 1220px; margin: 0 auto; padding: 22px; position: relative; z-index: 1; }
+      /* Hero banner */
+      .hero { background: linear-gradient(120deg, rgba(124,58,237,0.42), rgba(11,21,48,0.96) 58%, rgba(37,99,235,0.35)); border: 1px solid #2b2a5e; border-radius: 20px; padding: 34px; position: relative; overflow: hidden; }
+      .hero:after { content: "📚"; position: absolute; right: 22px; bottom: -18px; font-size: 150px; opacity: 0.16; }
+      .badge { display: inline-block; background: rgba(124,58,237,0.28); border: 1px solid #7c3aed; color: #ddd6fe; padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; letter-spacing: 0.6px; }
+      .hero h1 { font-size: 42px; color: #fff; line-height: 1.12; margin: 16px 0 10px; max-width: 650px; }
+      .hero h1 span { background: linear-gradient(90deg,#c4b5fd,#38bdf8,#22c55e); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .hero p { color: #cbd5e1; line-height: 1.65; max-width: 650px; }
+      .heroBtns { display: flex; gap: 11px; flex-wrap: wrap; margin-top: 24px; position: relative; z-index: 1; }
+      /* Cloud routing boxes: AWS, Azure, GCP */
+      .route { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 13px; margin-top: 15px; }
+      .routeBox { background: rgba(11,21,48,0.94); border-radius: 14px; padding: 15px 17px; font-size: 13px; color: #cbd5e1; line-height: 1.6; }
+      .routeBox b { font-size: 16px; }
+      .routeBox.aws { border: 1.5px solid #f59e0b; } .routeBox.azure { border: 1.5px solid #2563eb; } .routeBox.gcp { border: 1.5px solid #16a34a; }
+      /* Category filter buttons */
+      .cats { display: flex; gap: 9px; flex-wrap: wrap; margin: 26px 0 16px; }
+      .cat { background: #0b1530; border: 1px solid #24365f; color: #cbd5e1; padding: 9px 16px; border-radius: 20px; cursor: pointer; font-weight: 700; font-size: 13px; }
+      .cat.active { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+      /* Books title row */
+      .titleRow { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+      .titleRow h2 { color: #fff; font-size: 23px; } .titleRow span { color: #94a3b8; font-size: 13px; }
+      /* Books grid: 4 columns */
+      .grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-top: 16px; }
+      .book { background: rgba(11,21,48,0.96); border: 1px solid #1e2a4a; border-radius: 16px; overflow: hidden; transition: 0.25s; }
+      .book:hover { transform: translateY(-5px); border-color: #7c3aed; }
+      .book img { width: 100%; height: 205px; object-fit: cover; display: block; }
+      .bookBody { padding: 15px; }
+      .bookCat { font-size: 11px; color: #c4b5fd; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+      .book h3 { color: #fff; font-size: 17px; margin: 6px 0 3px; }
+      .author { color: #94a3b8; font-size: 13px; }
+      .stars { color: #facc15; font-size: 14px; margin: 9px 0; cursor: pointer; }
+      .stars span { color: #94a3b8; font-size: 12px; }
+      .priceRow { display: flex; align-items: center; gap: 8px; margin: 8px 0 13px; }
+      .price { color: #fff; font-size: 20px; font-weight: 800; }
+      .mrp { color: #64748b; text-decoration: line-through; font-size: 13px; }
+      .off { color: #22c55e; font-size: 12px; font-weight: 800; }
+      .bookBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .bookBtns button { border: none; padding: 10px 6px; border-radius: 9px; font-weight: 800; cursor: pointer; font-size: 13px; color: #fff; }
+      .browseBtn { background: #1e293b; } .cartAddBtn { background: #7c3aed; }
+      /* Cart drawer: slide from right */
+      .drawer { position: fixed; right: -380px; top: 0; width: 350px; max-width: 92vw; height: 100vh; background: #0a1128; border-left: 1px solid #24365f; z-index: 20; padding: 22px; transition: 0.3s; overflow: auto; }
+      .drawer.open { right: 0; }
+      .drawer h2 { color: #fff; margin-bottom: 6px; }
+      .drawer p { color: #94a3b8; font-size: 13px; line-height: 1.6; }
+      .cartItem { display: flex; justify-content: space-between; gap: 10px; background: #0b1530; border: 1px solid #1e2a4a; border-radius: 11px; padding: 12px; margin-top: 11px; font-size: 14px; }
+      .total { display: flex; justify-content: space-between; color: #fff; font-size: 18px; font-weight: 800; margin: 20px 0; }
+      .closeBtn { float: right; background: #1e293b; color: #fff; border: none; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 17px; }
+      /* Toast message at bottom */
+      .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%,90px); background: #0b1530; border: 1px solid #16a34a; color: #fff; padding: 13px 19px; border-radius: 12px; font-weight: 700; z-index: 30; transition: 0.3s; box-shadow: 0 14px 40px rgba(0,0,0,0.45); text-align: center; max-width: 92vw; }
+      .toast.show { transform: translate(-50%,0); }
+      .toast small { display: block; color: #4ade80; margin-top: 3px; }
+      .footer { text-align: center; color: #64748b; font-size: 13px; padding: 30px 0 8px; line-height: 1.7; }
+      /* Tablet view */
+      @media (max-width: 950px) { .grid { grid-template-columns: 1fr 1fr; } .route { grid-template-columns: 1fr; } .hero h1 { font-size: 32px; } .hero { padding: 25px 20px; } }
+      /* Mobile view */
+      @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } .book img { height: 230px; } }
     </style>
+    <!-- ================= CSS END ================= -->
   </head>
   <body>
+    <!-- ================= NAVIGATION START ================= -->
     <header class="nav">
-      <div class="logo">
-        <div class="logoIcon">📚</div>
-        <div><b>Book Store</b><span>Multi-Cloud Demo</span></div>
-      </div>
+      <div class="logo"><div class="logoIcon">📚</div><div><b>Book Store</b><span>Multi-Cloud Demo</span></div></div>
+      <!-- Search: typing filters books, Search button sends browse task to AWS -->
       <div class="search">
-        <input
-          id="searchInput"
-          placeholder="Search books, authors..."
-          oninput="renderBooks()"
-        /><button onclick="doTask('browse', 'Search')">Search</button>
+        <input id="searchInput" placeholder="Search books, authors..." oninput="renderBooks()" />
+        <button onclick="doTask('browse', 'Search')">Search</button>
       </div>
       <div class="navBtns">
-        <span class="livePill">● Live</span
-        ><button class="btn ghost" onclick="doTask('login', 'Login')">
-          Login</button
-        ><button class="btn purple cartBtn" onclick="openCart()">
-          🛒 Cart <span class="cartCount" id="cartCount">0</span>
-        </button>
+        <span class="livePill">● Live</span>
+        <button class="btn ghost" onclick="doTask('login', 'Login')">Login</button>
+        <button class="btn purple cartBtn" onclick="openCart()">🛒 Cart <span class="cartCount" id="cartCount">0</span></button>
       </div>
     </header>
+    <!-- ================= NAVIGATION END ================= -->
+
     <div class="main">
+      <!-- Hero section -->
       <section class="hero">
         <span class="badge">DEMO 1 · DEPLOYED ON AWS + AZURE + GCP</span>
         <h1>Find your next <span>favorite book</span></h1>
-        <p>
-          Same Book Store, three clouds behind it. Browse is served by AWS, cart
-          by Azure, ratings and live count by GCP. Watch the Dashboard change
-          live on every click.
-        </p>
+        <p>Same Book Store, three clouds behind it. Browse is served by AWS, cart by Azure, ratings and live count by GCP. Watch the Dashboard change live on every click.</p>
         <div class="heroBtns">
-          <button
-            class="btn purple"
-            onclick="
-              document
-                .getElementById('booksSection')
-                .scrollIntoView({ behavior: 'smooth' });
-              doTask('browse', 'Browse Books');
-            "
-          >
-            Browse Books</button
-          ><button class="btn blue" onclick="doTask('reco', 'Recommendations')">
-            ✨ Recommendations</button
-          ><button class="btn green" onclick="doTask('live', 'Live Count')">
-            ● Live Count
-          </button>
+          <button class="btn purple" onclick="document.getElementById('booksSection').scrollIntoView({ behavior: 'smooth' }); doTask('browse', 'Browse Books');">Browse Books</button>
+          <button class="btn blue" onclick="doTask('reco', 'Recommendations')">✨ Recommendations</button>
+          <button class="btn green" onclick="doTask('live', 'Live Count')">● Live Count</button>
         </div>
       </section>
+
+      <!-- Cloud routing info boxes -->
       <div class="route">
-        <div class="routeBox aws">
-          <b style="color: #ff9f1a">AWS</b><br />Hosting · Browse · Checkout
-        </div>
-        <div class="routeBox azure">
-          <b style="color: #3b82f6">Azure</b><br />Login · Add to Cart
-        </div>
-        <div class="routeBox gcp">
-          <b style="color: #22c55e">GCP</b><br />Rating · Live · Recommendations
-        </div>
+        <div class="routeBox aws"><b style="color: #ff9f1a">AWS</b><br />Hosting · Browse · Checkout</div>
+        <div class="routeBox azure"><b style="color: #3b82f6">Azure</b><br />Login · Add to Cart</div>
+        <div class="routeBox gcp"><b style="color: #22c55e">GCP</b><br />Rating · Live · Recommendations</div>
       </div>
+
+      <!-- Category buttons, filled by JavaScript -->
       <div class="cats" id="cats"></div>
-      <div class="titleRow" id="booksSection">
-        <h2>Popular books</h2>
-        <span id="resultText"></span>
-      </div>
+
+      <!-- Books section title -->
+      <div class="titleRow" id="booksSection"><h2>Popular books</h2><span id="resultText"></span></div>
+
+      <!-- Books grid, filled by JavaScript -->
       <div class="grid" id="bookGrid"></div>
-      <div class="footer">
-        Book Store Demo · Multi-Cloud Platform by Iliyas Ahamed<br />Every click
-        is routed to the cheapest healthy cloud and shown live on the Dashboard.
-      </div>
+
+      <div class="footer">Book Store Demo · Multi-Cloud Platform by Iliyas Ahamed<br />Every click is routed to the cheapest healthy cloud and shown live on the Dashboard.</div>
     </div>
+
+    <!-- Cart drawer -->
     <aside class="drawer" id="cartDrawer">
       <button class="closeBtn" onclick="closeCart()">×</button>
       <h2>Your Cart</h2>
-      <p>
-        Cart task is served by <b style="color: #3b82f6">Azure</b>. Checkout
-        moves to <b style="color: #ff9f1a">AWS</b>.
-      </p>
+      <p>Cart task is served by <b style="color: #3b82f6">Azure</b>. Checkout moves to <b style="color: #ff9f1a">AWS</b>.</p>
       <div id="cartItems"></div>
       <div class="total"><span>Total</span><span id="cartTotal">₹0</span></div>
-      <button
-        class="btn green"
-        style="width: 100%; padding: 14px"
-        onclick="checkout()"
-      >
-        Checkout → AWS</button
-      ><button
-        class="btn ghost"
-        style="width: 100%; padding: 12px; margin-top: 9px"
-        onclick="closeCart()"
-      >
-        Continue Shopping
-      </button>
+      <button class="btn green" style="width: 100%; padding: 14px" onclick="checkout()">Checkout → AWS</button>
+      <button class="btn ghost" style="width: 100%; padding: 12px; margin-top: 9px" onclick="closeCart()">Continue Shopping</button>
     </aside>
+
+    <!-- Toast message -->
     <div class="toast" id="toast"></div>
+
+    <!-- ================= JAVASCRIPT START ================= -->
     <script>
-      const FB =
-        "https://multi-cloud-bookstore-default-rtdb.asia-southeast1.firebasedatabase.app";
-      const TASK_SERVER = {
-        browse: "AWS",
-        checkout: "AWS",
-        login: "AZURE",
-        cart: "AZURE",
-        rating: "GCP",
-        live: "GCP",
-        reco: "GCP",
-      };
+      // Firebase Realtime Database URL (GCP)
+      const FB = "https://multi-cloud-bookstore-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+      // Task to cloud mapping: which cloud serves which task
+      const TASK_SERVER = { browse: "AWS", checkout: "AWS", login: "AZURE", cart: "AZURE", rating: "GCP", live: "GCP", reco: "GCP" };
       const SERVER_NAME = { AWS: "AWS", AZURE: "Azure", GCP: "GCP" };
+
+      // Books data list
       const BOOKS = [
-        {
-          title: "Atomic Habits",
-          author: "James Clear",
-          cat: "Self Help",
-          price: 499,
-          mrp: 799,
-          rating: 4.8,
-          img: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600",
-        },
-        {
-          title: "The Alchemist",
-          author: "Paulo Coelho",
-          cat: "Fiction",
-          price: 399,
-          mrp: 599,
-          rating: 4.7,
-          img: "https://images.unsplash.com/photo-1532012197267-da84d127e765?w=600",
-        },
-        {
-          title: "Ikigai",
-          author: "Hector Garcia",
-          cat: "Self Help",
-          price: 449,
-          mrp: 699,
-          rating: 4.6,
-          img: "https://images.unsplash.com/photo-1541963463532-d68292c34b19?w=600",
-        },
-        {
-          title: "Rich Dad Poor Dad",
-          author: "Robert Kiyosaki",
-          cat: "Money",
-          price: 379,
-          mrp: 599,
-          rating: 4.7,
-          img: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=600",
-        },
-        {
-          title: "Deep Work",
-          author: "Cal Newport",
-          cat: "Self Help",
-          price: 529,
-          mrp: 799,
-          rating: 4.6,
-          img: "https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=600",
-        },
-        {
-          title: "The Psychology of Money",
-          author: "Morgan Housel",
-          cat: "Money",
-          price: 449,
-          mrp: 699,
-          rating: 4.8,
-          img: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=600",
-        },
-        {
-          title: "Clean Code",
-          author: "Robert C. Martin",
-          cat: "Tech",
-          price: 899,
-          mrp: 1299,
-          rating: 4.7,
-          img: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=600",
-        },
-        {
-          title: "Sapiens",
-          author: "Yuval Noah Harari",
-          cat: "Fiction",
-          price: 599,
-          mrp: 899,
-          rating: 4.8,
-          img: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=600",
-        },
+        { title: "Atomic Habits", author: "James Clear", cat: "Self Help", price: 499, mrp: 799, rating: 4.8, img: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600" },
+        { title: "The Alchemist", author: "Paulo Coelho", cat: "Fiction", price: 399, mrp: 599, rating: 4.7, img: "https://images.unsplash.com/photo-1532012197267-da84d127e765?w=600" },
+        { title: "Ikigai", author: "Hector Garcia", cat: "Self Help", price: 449, mrp: 699, rating: 4.6, img: "https://images.unsplash.com/photo-1541963463532-d68292c34b19?w=600" },
+        { title: "Rich Dad Poor Dad", author: "Robert Kiyosaki", cat: "Money", price: 379, mrp: 599, rating: 4.7, img: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=600" },
+        { title: "Deep Work", author: "Cal Newport", cat: "Self Help", price: 529, mrp: 799, rating: 4.6, img: "https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=600" },
+        { title: "The Psychology of Money", author: "Morgan Housel", cat: "Money", price: 449, mrp: 699, rating: 4.8, img: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=600" },
+        { title: "Clean Code", author: "Robert C. Martin", cat: "Tech", price: 899, mrp: 1299, rating: 4.7, img: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=600" },
+        { title: "Sapiens", author: "Yuval Noah Harari", cat: "Fiction", price: 599, mrp: 899, rating: 4.8, img: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=600" },
       ];
-      let activeCat = "All",
-        cart = [];
+
+      let activeCat = "All", cart = [];
+
       /* MULTI-CLIENT PRESENCE */
+      // Each browser gets a unique clientId, saved in localStorage
       let clientId = localStorage.getItem("bookstoreClientId");
       if (!clientId) {
         clientId = "c" + Date.now() + Math.floor(Math.random() * 100000);
         localStorage.setItem("bookstoreClientId", clientId);
       }
       let myLastTask = "live";
+
+      // Update presence in Firebase: Dashboard counts active clients from this
+      // Presence expires in Dashboard if timestamp is older than 10 seconds
       async function updatePresence(task) {
         if (task) myLastTask = task;
         try {
           await fetch(FB + "/presence/" + clientId + ".json", {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              task: myLastTask,
-              server: TASK_SERVER[myLastTask] || "GCP",
-              ts: Date.now(),
-            }),
+            body: JSON.stringify({ task: myLastTask, server: TASK_SERVER[myLastTask] || "GCP", ts: Date.now() }),
           });
-        } catch (e) {
-          console.log("Presence failed", e);
-        }
+        } catch (e) { console.log("Presence failed", e); }
       }
+
+      // Send event to Firebase: Dashboard live traffic log reads this
       async function sendEvent(task) {
         let server = TASK_SERVER[task] || "AWS";
         try {
           await fetch(FB + "/events.json", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              task: task,
-              server: server,
-              clientId: clientId,
-              time: new Date().toLocaleTimeString("en-GB"),
-              ts: Date.now(),
-            }),
+            body: JSON.stringify({ task: task, server: server, clientId: clientId, time: new Date().toLocaleTimeString("en-GB"), ts: Date.now() }),
           });
-        } catch (e) {
-          console.log("Firebase event failed", e);
-        }
+        } catch (e) { console.log("Firebase event failed", e); }
         updatePresence(task);
         return server;
       }
+
       let toastTimer;
+      // Main task function: called on every button click
+      // Sends event to Firebase and shows toast with serving cloud
       async function doTask(task, label) {
         let server = await sendEvent(task);
         let t = document.getElementById("toast");
-        t.innerHTML =
-          label +
-          " done<small>Served by " +
-          SERVER_NAME[server] +
-          " · Dashboard updated live</small>";
+        t.innerHTML = label + " done<small>Served by " + SERVER_NAME[server] + " · Dashboard updated live</small>";
         t.classList.add("show");
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
       }
+
+      // Render category buttons
       function renderCats() {
         let cats = ["All", "Self Help", "Fiction", "Money", "Tech"];
-        document.getElementById("cats").innerHTML = cats
-          .map(
-            (c) =>
-              `<button class="cat ${c === activeCat ? "active" : ""}" onclick="setCat('${c}')">${c}</button>`,
-          )
-          .join("");
+        document.getElementById("cats").innerHTML = cats.map((c) => `<button class="cat ${c === activeCat ? "active" : ""}" onclick="setCat('${c}')">${c}</button>`).join("");
       }
-      function setCat(c) {
-        activeCat = c;
-        renderCats();
-        renderBooks();
-        doTask("browse", c + " Books");
-      }
+      // Set active category and send browse task
+      function setCat(c) { activeCat = c; renderCats(); renderBooks(); doTask("browse", c + " Books"); }
+
+      // Render books based on category and search text
       function renderBooks() {
-        let q = (
-          document.getElementById("searchInput").value || ""
-        ).toLowerCase();
-        let list = BOOKS.filter(
-          (b) =>
-            (activeCat === "All" || b.cat === activeCat) &&
-            (b.title.toLowerCase().includes(q) ||
-              b.author.toLowerCase().includes(q)),
-        );
-        document.getElementById("resultText").innerText =
-          list.length + " book(s) · Browse served by AWS";
+        let q = (document.getElementById("searchInput").value || "").toLowerCase();
+        let list = BOOKS.filter((b) => (activeCat === "All" || b.cat === activeCat) && (b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q)));
+        document.getElementById("resultText").innerText = list.length + " book(s) · Browse served by AWS";
         document.getElementById("bookGrid").innerHTML = list.length
-          ? list
-              .map((b) => {
-                let i = BOOKS.indexOf(b),
-                  off = Math.round(((b.mrp - b.price) / b.mrp) * 100);
-                return `<div class="book"><img src="${b.img}" alt="${b.title}"><div class="bookBody"><div class="bookCat">${b.cat}</div><h3>${b.title}</h3><div class="author">by ${b.author}</div><div class="stars" onclick="doTask('rating','Rated ${b.title}')">★★★★★ <span>${b.rating} · tap to rate</span></div><div class="priceRow"><span class="price">₹${b.price}</span><span class="mrp">₹${b.mrp}</span><span class="off">${off}% off</span></div><div class="bookBtns"><button class="browseBtn" onclick="doTask('browse','${b.title}')">Browse</button><button class="cartAddBtn" onclick="addToCart(${i})">Add to Cart</button></div></div></div>`;
-              })
-              .join("")
+          ? list.map((b) => {
+              let i = BOOKS.indexOf(b), off = Math.round(((b.mrp - b.price) / b.mrp) * 100);
+              return `<div class="book"><img src="${b.img}" alt="${b.title}"><div class="bookBody"><div class="bookCat">${b.cat}</div><h3>${b.title}</h3><div class="author">by ${b.author}</div><div class="stars" onclick="doTask('rating','Rated ${b.title}')">★★★★★ <span>${b.rating} · tap to rate</span></div><div class="priceRow"><span class="price">₹${b.price}</span><span class="mrp">₹${b.mrp}</span><span class="off">${off}% off</span></div><div class="bookBtns"><button class="browseBtn" onclick="doTask('browse','${b.title}')">Browse</button><button class="cartAddBtn" onclick="addToCart(${i})">Add to Cart</button></div></div></div>`;
+            }).join("")
           : '<p style="color:#94a3b8">No books found. Try another search.</p>';
       }
-      function addToCart(i) {
-        cart.push(BOOKS[i]);
-        updateCart();
-        doTask("cart", BOOKS[i].title + " added to cart");
-      }
+
+      // Add book to cart, cart task goes to Azure
+      function addToCart(i) { cart.push(BOOKS[i]); updateCart(); doTask("cart", BOOKS[i].title + " added to cart"); }
+
+      // Update cart count, items list, and total price
       function updateCart() {
         document.getElementById("cartCount").innerText = cart.length;
         document.getElementById("cartItems").innerHTML = cart.length
-          ? cart
-              .map(
-                (b) =>
-                  `<div class="cartItem"><span>${b.title}<br><small style="color:#94a3b8">${b.author}</small></span><b>₹${b.price}</b></div>`,
-              )
-              .join("")
+          ? cart.map((b) => `<div class="cartItem"><span>${b.title}<br><small style="color:#94a3b8">${b.author}</small></span><b>₹${b.price}</b></div>`).join("")
           : '<p style="margin-top:16px">Cart is empty. Add a book first.</p>';
-        document.getElementById("cartTotal").innerText =
-          "₹" + cart.reduce((s, b) => s + b.price, 0);
+        document.getElementById("cartTotal").innerText = "₹" + cart.reduce((s, b) => s + b.price, 0);
       }
-      function openCart() {
-        document.getElementById("cartDrawer").classList.add("open");
-        doTask("cart", "Cart opened");
-      }
-      function closeCart() {
-        document.getElementById("cartDrawer").classList.remove("open");
-      }
+
+      // Open cart drawer, cart task to Azure
+      function openCart() { document.getElementById("cartDrawer").classList.add("open"); doTask("cart", "Cart opened"); }
+      // Close cart drawer
+      function closeCart() { document.getElementById("cartDrawer").classList.remove("open"); }
+
+      // Checkout: checkout task goes to AWS, then clear cart
       async function checkout() {
-        if (!cart.length) {
-          alert("Cart is empty. Add a book first.");
-          return;
-        }
+        if (!cart.length) { alert("Cart is empty. Add a book first."); return; }
         await doTask("checkout", "Order placed");
-        cart = [];
-        updateCart();
-        setTimeout(closeCart, 700);
+        cart = []; updateCart(); setTimeout(closeCart, 700);
       }
+
+      // Initial load
       renderCats();
       renderBooks();
       updateCart();
+      // On page open, send live task to GCP so Dashboard shows 1 client
       sendEvent("live");
       updatePresence("live");
+      // Keep presence alive every 3 seconds while page is open
+      // When page closed, presence becomes old and Dashboard scales to zero after 10 seconds
       setInterval(() => updatePresence(), 3000);
     </script>
+    <!-- ================= JAVASCRIPT END ================= -->
   </body>
 </html>
